@@ -399,9 +399,10 @@ export default function AddPuzzle() {
                             </span>
                          )}
                          <input
+                           key={isBlocked ? 'blocked' : 'open'}
                            type="text"
                            className={`w-full h-full text-center font-bold text-slate-900 outline-none p-0 m-0 ${isBlocked ? 'hidden' : 'bg-transparent text-sm sm:text-base md:text-xl'}`}
-                           value={isBlocked ? '' : cellValue}
+                           defaultValue={isBlocked ? '' : cellValue}
                            onChange={(e) => handleCellChange(r, c, e.target.value)}
                            maxLength={10} // Enough for long conjuncted characters
                            onFocus={(e) => e.target.select()} // Auto-select text so typing immediately replaces old character
@@ -412,7 +413,7 @@ export default function AddPuzzle() {
                               else if (e.key === 'ArrowLeft') newC = Math.max(0, c - 1);
                               else if (e.key === 'ArrowDown') newR = Math.min(gridSize - 1, r + 1);
                               else if (e.key === 'ArrowUp') newR = Math.max(0, r - 1);
-                              else if (e.key === 'Backspace' && !cellValue) {
+                              else if (e.key === 'Backspace' && !e.currentTarget.value) {
                                 // optional: delete and move back
                                 newC = Math.max(0, c - 1);
                               }
