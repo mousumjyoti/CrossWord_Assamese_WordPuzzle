@@ -130,26 +130,34 @@ class PuzzleProvider with ChangeNotifier {
   }
 
   void inputChar(String char) {
-    if (activeCell != null) {
-      activeCell!.currentValue = char;
-      _saveProgress();
-      _moveToNextCell();
-      notifyListeners();
+    if (activeCell == null) return;
+    
+    List<String> modifiers = ['া', 'ি', 'ী', 'ু', 'ূ', 'ৃ', 'ে', 'ৈ', 'ো', 'ৌ', 'ং', 'ঃ', 'ঁ', '্'];
+    
+    if (modifiers.contains(char)) {
+      activeCell!.currentValue += char;
+    } else {
+      if (activeCell!.currentValue.isEmpty) {
+        activeCell!.currentValue = char;
+      } else if (activeCell!.currentValue.endsWith('্')) {
+        activeCell!.currentValue += char;
+      } else {
+        // Auto-advance
+        _moveToNextCell();
+        if (activeCell != null) {
+          activeCell!.currentValue = char;
+        }
+      }
     }
-  }
-
-  void appendModifier(String modifier) {
-    if (activeCell != null) {
-      activeCell!.currentValue += modifier;
-      _saveProgress();
-      notifyListeners();
-    }
+    _saveProgress();
+    notifyListeners();
   }
 
   void deleteChar() {
     if (activeCell != null) {
       if (activeCell!.currentValue.isNotEmpty) {
-        activeCell!.currentValue = "";
+        String current = activeCell!.currentValue;
+        activeCell!.currentValue = current.substring(0, current.length - 1);
         _saveProgress();
       } else {
         _moveToPrevCell();

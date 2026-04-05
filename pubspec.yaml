@@ -41,6 +41,7 @@ dependencies:
   path: ^1.9.1
   google_fonts: ^8.0.2
   supabase_flutter: ^2.12.2
+  confetti: ^0.8.0
 
 dev_dependencies:
   flutter_test:

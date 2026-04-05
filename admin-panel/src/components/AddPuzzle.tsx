@@ -48,7 +48,7 @@ export default function AddPuzzle() {
     if (grid[r][c] === '#') return; // Cannot edit blocked cell directly
     const newGrid = [...grid];
     newGrid[r] = [...newGrid[r]];
-    newGrid[r][c] = value.slice(-2); // Allow small compound typing length
+    newGrid[r][c] = value; // Allow full compound typing length
     setGrid(newGrid);
   };
 
@@ -295,7 +295,8 @@ export default function AddPuzzle() {
                            className={`w-full h-full text-center font-bold text-slate-900 outline-none p-0 m-0 ${isBlocked ? 'hidden' : 'bg-transparent text-sm sm:text-base md:text-xl'}`}
                            value={isBlocked ? '' : cellValue}
                            onChange={(e) => handleCellChange(r, c, e.target.value)}
-                           maxLength={3} // Enough for conjuncted characters
+                           maxLength={10} // Enough for long conjuncted characters
+                           onFocus={(e) => e.target.select()} // Auto-select text so typing immediately replaces old character
                            onKeyDown={(e) => {
                               // Basic arrow navigation
                               let newR = r; let newC = c;

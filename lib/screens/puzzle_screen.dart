@@ -1,21 +1,42 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:confetti/confetti.dart';
 import '../state/puzzle_provider.dart';
 import '../widgets/crossword_grid.dart';
 import '../widgets/assamese_keyboard.dart';
 import '../models/puzzle.dart';
 
-class PuzzleScreen extends StatelessWidget {
+class PuzzleScreen extends StatefulWidget {
   final String title;
 
   PuzzleScreen({required this.title});
+
+  @override
+  _PuzzleScreenState createState() => _PuzzleScreenState();
+}
+
+class _PuzzleScreenState extends State<PuzzleScreen> {
+  late ConfettiController _confettiController;
+
+  @override
+  void initState() {
+    super.initState();
+    _confettiController = ConfettiController(duration: const Duration(seconds: 4));
+  }
+
+  @override
+  void dispose() {
+    _confettiController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.teal.shade50,
       appBar: AppBar(
-        title: Text(title),
+        title: Text(widget.title),
         backgroundColor: Colors.teal.shade800,
         foregroundColor: Colors.white,
         centerTitle: true,
@@ -51,15 +72,39 @@ class PuzzleScreen extends StatelessWidget {
           )
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: CrosswordGrid(),
+          Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  child: CrosswordGrid(),
+                ),
+              ),
+              _buildClueSection(context),
+              AssameseKeyboard(),
+            ],
+          ),
+          Align(
+            alignment: Alignment.center,
+            child: ConfettiWidget(
+              confettiController: _confettiController,
+              blastDirectionality: BlastDirectionality.explosive,
+              shouldLoop: false,
+              colors: const [
+                Colors.green,
+                Colors.blue,
+                Colors.pink,
+                Colors.orange,
+                Colors.purple,
+                Colors.red,
+                Colors.yellow,
+              ],
+              numberOfParticles: 80,
+              gravity: 0.1,
+              emissionFrequency: 0.05,
             ),
           ),
-          _buildClueSection(context),
-          AssameseKeyboard(),
         ],
       ),
     );
@@ -150,7 +195,12 @@ class PuzzleScreen extends StatelessWidget {
         content: Text(allCorrect ? 'আপুনি শব্দ-শৃংখলটো সম্পূৰ্ণ কৰিলে।' : 'কিছুমান উত্তৰ ভুল বা খালী আছে।'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              Navigator.pop(context);
+              if (allCorrect) {
+                _confettiController.play();
+              }
+            },
             child: Text('OK'),
           )
         ],

@@ -17,12 +17,12 @@ class PuzzleClue {
 
   factory PuzzleClue.fromJson(Map<String, dynamic> json) {
     return PuzzleClue(
-      number: json['number'],
-      direction: json['direction'],
-      clue: json['clue'],
-      answer: json['answer'],
-      row: json['row'],
-      col: json['col'],
+      number: json['number'] ?? 0,
+      direction: json['direction']?.toString() ?? '',
+      clue: json['clue']?.toString() ?? '',
+      answer: json['answer']?.toString() ?? '',
+      row: json['row'] ?? 0,
+      col: json['col'] ?? 0,
     );
   }
 }
@@ -44,13 +44,13 @@ class Puzzle {
 
   factory Puzzle.fromJson(Map<String, dynamic> json) {
     return Puzzle(
-      puzzleId: json['puzzle_id'],
-      category: json['category'] ?? '',
-      theme: json['theme'],
-      gridSize: json['grid_size'],
-      clues: (json['clues'] as List)
-          .map((c) => PuzzleClue.fromJson(c))
-          .toList(),
+      puzzleId: json['puzzle_id']?.toString() ?? '',
+      category: json['category']?.toString() ?? '',
+      theme: json['theme']?.toString() ?? '',
+      gridSize: json['grid_size'] ?? 10,
+      clues: json['clues'] != null 
+          ? (json['clues'] as List).map((c) => PuzzleClue.fromJson(c)).toList()
+          : [],
     );
   }
 }

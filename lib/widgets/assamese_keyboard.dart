@@ -2,143 +2,196 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/puzzle_provider.dart';
 
-class AssameseKeyboard extends StatelessWidget {
-  final List<String> letters = [
-    'অ', 'আ', 'ই', 'ঈ', 'উ', 'ঊ', 'ঋ', 'এ', 'ঐ', 'ও', 'ঔ',
-    'ক', 'খ', 'গ', 'ঘ', 'ঙ',
-    'চ', 'ছ', 'জ', 'ঝ', 'ঞ',
-    'ট', 'ঠ', 'ড', 'ঢ', 'ণ',
-    'ত', 'থ', 'দ', 'ধ', 'ন',
-    'প', 'ফ', 'ব', 'ভ', 'ম',
-    'য', 'ৰ', 'ল', 'ৱ',
-    'শ', 'ষ', 'স', 'হ',
-    'ক্ষ', 'ড়', 'ঢ়', 'য়',
+class AssameseKeyboard extends StatefulWidget {
+  @override
+  _AssameseKeyboardState createState() => _AssameseKeyboardState();
+}
+
+class _AssameseKeyboardState extends State<AssameseKeyboard> {
+  bool isShift = false;
+
+  final List<List<String>> row1Normal = [
+    ['ৌ', 'ৈ', 'া', 'ী', 'ূ', 'ব', 'হ', 'গ', 'ড', 'জ', 'ড়']
+  ];
+  final List<List<String>> row2Normal = [
+    ['ো', 'ে', '্', 'ি', 'ু', 'প', 'ৰ', 'ক', 'ত', 'চ', 'ট']
+  ];
+  final List<List<String>> row3Normal = [
+    ['ঁ', 'ং', 'ম', 'ন', 'ৱ', 'ল', 'স', 'য']
   ];
 
-  final List<String> modifiers = [
-    'া', 'ি', 'ী', 'ু', 'ূ', 'ৃ', 'ে', 'ৈ', 'ো', 'ৌ',
-    'ং', 'ঃ', 'ঁ', '্'
+  final List<List<String>> row1Shift = [
+    ['ঔ', 'ঐ', 'আ', 'ঈ', 'ঊ', 'ভ', 'ঙ', 'ঘ', 'ঢ', 'ঝ', 'ঢ়']
+  ];
+  final List<List<String>> row2Shift = [
+    ['ও', 'এ', 'অ', 'ই', 'উ', 'ফ', 'খ', 'থ', 'ছ', 'ঠ']
+  ];
+  final List<List<String>> row3Shift = [
+    ['অঁ', 'ঃ', 'ণ', 'শ', 'ষ', 'য়', 'ক্ষ', 'জ্ঞ']
   ];
 
   @override
   Widget build(BuildContext context) {
     var provider = Provider.of<PuzzleProvider>(context, listen: false);
 
+    List<String> r1 = isShift ? row1Shift[0] : row1Normal[0];
+    List<String> r2 = isShift ? row2Shift[0] : row2Normal[0];
+    List<String> r3 = isShift ? row3Shift[0] : row3Normal[0];
+
     return Container(
-      color: Colors.teal.shade50,
-      height: 280, // slightly taller for better tap targets
-      padding: EdgeInsets.only(top: 8.0, bottom: 8.0),
+      color: Colors.grey.shade800,
+      padding: EdgeInsets.only(top: 8.0, bottom: 8.0, left: 4.0, right: 4.0),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(
-            child: GridView.builder(
-              padding: EdgeInsets.symmetric(horizontal: 4.0),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 10,
-                childAspectRatio: 0.9,
-                crossAxisSpacing: 3,
-                mainAxisSpacing: 3,
+          _buildRow(r1, provider),
+          SizedBox(height: 6),
+          _buildRow(r2, provider),
+          SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildSpecialKey(
+                icon: isShift ? Icons.keyboard_capslock : Icons.keyboard_arrow_up,
+                color: isShift ? Colors.blue.shade200 : Colors.grey.shade700,
+                onTap: () {
+                  setState(() {
+                    isShift = !isShift;
+                  });
+                },
               ),
-              itemCount: letters.length,
-              itemBuilder: (context, index) {
-                return KeyboardKey(
-                  text: letters[index],
-                  onTap: () {
-                    if (provider.activeCell != null) {
-                       provider.inputChar(provider.activeCell!.currentValue + letters[index]);
-                    }
-                  },
-                );
-              },
-            ),
+              SizedBox(width: 6),
+              ...r3.map((char) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3.0),
+                child: _buildKey(char, provider),
+              )).toList(),
+              SizedBox(width: 6),
+              _buildSpecialKey(
+                icon: Icons.backspace_outlined,
+                color: Colors.grey.shade700,
+                onTap: () {
+                  provider.deleteChar();
+                },
+              ),
+            ],
           ),
-          Divider(height: 1, color: Colors.teal.shade200),
-          Container(
-            height: 60, // >= 44dp height for accessibility
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              itemCount: modifiers.length + 1, // +1 for delete
-              itemBuilder: (context, index) {
-                if (index == modifiers.length) {
-                  return Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: IconButton(
-                      iconSize: 32,
-                      icon: Icon(Icons.backspace, color: Colors.teal.shade800),
-                      tooltip: "মচি পেলাওক (Delete)",
-                      onPressed: () {
-                        provider.deleteChar();
-                      },
-                    ),
-                  );
-                }
-                return InkWell(
+          SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildSpecialKey(
+                text: "?123",
+                color: Colors.grey.shade700,
+                width: 60,
+                onTap: () {
+                  // Switch to numbers (optional functionality)
+                },
+              ),
+              SizedBox(width: 6),
+              _buildSpecialKey(
+                icon: Icons.language,
+                color: Colors.grey.shade700,
+                width: 45,
+                onTap: () {},
+              ),
+              SizedBox(width: 6),
+              Expanded(
+                child: _buildSpecialKey(
+                  text: "space",
+                  color: Colors.grey.shade300,
+                  textColor: Colors.black87,
                   onTap: () {
-                    provider.appendModifier(modifiers[index]);
+                    // Space may not be needed in crossword, but for UI accuracy
                   },
-                  child: Semantics(
-                    label: "আ-কাৰ (Vowel/Modifier ${modifiers[index]})",
-                    child: Container(
-                      padding: EdgeInsets.symmetric(horizontal: 16.0),
-                      margin: EdgeInsets.all(4.0),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: Colors.teal.shade200),
-                        boxShadow: [
-                           BoxShadow(color: Colors.black12, blurRadius: 2, offset: Offset(0, 1))
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'ক' + modifiers[index], // Display with mock char
-                        style: TextStyle(fontSize: 22, color: Colors.teal.shade900),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
+                ),
+              ),
+              SizedBox(width: 6),
+              _buildSpecialKey(
+                text: ".",
+                color: Colors.grey.shade700,
+                width: 45,
+                onTap: () {},
+              ),
+              SizedBox(width: 6),
+              _buildSpecialKey(
+                icon: Icons.keyboard_return,
+                color: Colors.blue.shade600,
+                width: 60,
+                onTap: () {
+                  // Enter/Submit
+                },
+              ),
+            ],
+          )
         ],
       ),
     );
   }
-}
 
-class KeyboardKey extends StatelessWidget {
-  final String text;
-  final String? displayOverride;
-  final VoidCallback onTap;
+  Widget _buildRow(List<String> characters, PuzzleProvider provider) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: characters.map((char) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 3.0),
+        child: _buildKey(char, provider),
+      )).toList(),
+    );
+  }
 
-  KeyboardKey({required this.text, this.displayOverride, required this.onTap});
+  Widget _buildKey(String text, PuzzleProvider provider) {
+    // Width logic based on screen width
+    double screenWidth = MediaQuery.of(context).size.width;
+    double keyWidth = (screenWidth - 8 - (10 * 6)) / 11;
 
-  @override
-  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        provider.inputChar(text);
+      },
+      child: Container(
+        width: keyWidth,
+        height: 48,
+        decoration: BoxDecoration(
+          color: Colors.grey.shade300,
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black45,
+              blurRadius: 1,
+              offset: Offset(0, 1),
+            )
+          ],
+        ),
+        child: Center(
+          child: Text(
+            text,
+            style: TextStyle(fontSize: 20, color: Colors.black87, fontWeight: FontWeight.normal),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSpecialKey({IconData? icon, String? text, required Color color, Color textColor = Colors.white, double? width, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
-      child: Semantics(
-        label: "আখৰ $text", // Assamese label for Talkback
-        child: Container(
-          margin: EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: Colors.teal.shade100, width: 1),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black12,
-                blurRadius: 1,
-                offset: Offset(0, 1),
-              )
-            ],
-          ),
-          child: Center(
-            child: Text(
-              displayOverride ?? text,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.teal.shade900),
-            ),
-          ),
+      child: Container(
+        width: width ?? 45,
+        height: 48,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(6),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black45,
+              blurRadius: 1,
+              offset: Offset(0, 1),
+            )
+          ],
+        ),
+        child: Center(
+          child: icon != null 
+              ? Icon(icon, color: Colors.white)
+              : Text(text!, style: TextStyle(color: textColor, fontSize: 16)),
         ),
       ),
     );
