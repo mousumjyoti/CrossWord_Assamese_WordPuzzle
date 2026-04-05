@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { Save } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 interface Clue {
   number: number;
@@ -14,6 +14,10 @@ interface Clue {
 
 export default function AddPuzzle() {
   const navigate = useNavigate();
+  const { id: editId } = useParams();
+  const [originalPuzzleId, setOriginalPuzzleId] = useState('');
+  const [loadingEdit, setLoadingEdit] = useState(!!editId);
+
   const [puzzleId, setPuzzleId] = useState('');
   const [theme, setTheme] = useState('');
   const [category, setCategory] = useState('');
@@ -31,9 +35,78 @@ export default function AddPuzzle() {
   const [clueTexts, setClueTexts] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
+  useEffect(() => {
+    if (!editId) return;
+    
+    async function fetchPuzzleData() {
+      try {
+        const { data: puzzle, error: puzzleError } = await supabase
+          .from('puzzles')
+          .select('*')
+          .eq('id', editId)
+          .single();
+        
+        if (puzzleError) throw puzzleError;
+
+        setOriginalPuzzleId(puzzle.puzzle_id);
+        setPuzzleId(puzzle.puzzle_id);
+        const isThemeBased = puzzle.category === 'বিষয়ভিত্তিক';
+        if (isThemeBased) {
+          setTheme(puzzle.theme || '');
+          setCategory('বিষয়ভিত্তিক');
+        } else {
+          setTheme(puzzle.theme || '');
+          setCategory(puzzle.category);
+        }
+        setGridSize(puzzle.grid_size);
+
+        const { data: clues, error: cluesError } = await supabase
+          .from('clues')
+          .select('*')
+          .eq('puzzle_id', puzzle.puzzle_id);
+        
+        if (cluesError) throw cluesError;
+
+        const newGrid = Array(puzzle.grid_size).fill(null).map(() => Array(puzzle.grid_size).fill('#'));
+        const newClueTexts: Record<string, string> = {};
+
+        clues?.forEach(clue => {
+          const { direction, row, col, answer, clue: clueText, number } = clue;
+          newClueTexts[`${direction}-${number}`] = clueText;
+
+          const segmenter = new Intl.Segmenter('as', { granularity: 'grapheme' });
+          const chars = Array.from(segmenter.segment(answer)).map(s => s.segment);
+          
+          let r = row;
+          let c = col;
+          
+          for (let i = 0; i < chars.length; i++) {
+            if (r < puzzle.grid_size && c < puzzle.grid_size) {
+               newGrid[r][c] = chars[i];
+            }
+            if (direction === 'across') c++;
+            else r++;
+          }
+        });
+        
+        setGrid(newGrid);
+        setClueTexts(newClueTexts);
+      } catch (err) {
+        console.error("Error loading puzzle", err);
+        alert("Error loading puzzle for editing.");
+      } finally {
+        setLoadingEdit(false);
+      }
+    }
+    
+    fetchPuzzleData();
+  }, [editId]);
+
   // Resize grid when gridSize changes
   useEffect(() => {
     setGrid(old => {
+      if (old.length === gridSize && old[0]?.length === gridSize) return old;
+
       const newGrid = Array(gridSize).fill(null).map(() => Array(gridSize).fill(""));
       for(let r = 0; r < Math.min(old.length, gridSize); r++){
         for(let c = 0; c < Math.min(old[r].length, gridSize); c++) {
@@ -118,34 +191,65 @@ export default function AddPuzzle() {
     setSubmitting(true);
 
     try {
-      // 1. Insert Puzzle
-      const { data: puzzleData, error: puzzleError } = await supabase
-        .from('puzzles')
-        .insert([{ puzzle_id: puzzleId, theme, category: effectiveCategory, grid_size: gridSize }])
-        .select()
-        .single();
-      
-      if (puzzleError) throw puzzleError;
+      if (editId) {
+        // Update existing Puzzle
+        const { error: puzzleError } = await supabase
+          .from('puzzles')
+          .update({ puzzle_id: puzzleId, theme, category: effectiveCategory, grid_size: gridSize })
+          .eq('id', editId);
+          
+        if (puzzleError) throw puzzleError;
 
-      // 2. Format and Insert Clues
-      if (computedClues.length > 0 && puzzleData) {
-         const cluesToInsert = computedClues.map(c => {
-           const clueKey = `${c.direction}-${c.number}`;
-           return {
-             ...c,
-             clue: clueTexts[clueKey] || `Missing clue for ${c.answer}`,
-             puzzle_id: puzzleId 
-           };
-         });
-         
-         const { error: cluesError } = await supabase.from('clues').insert(cluesToInsert);
-         if (cluesError) throw cluesError;
+        // Delete old clues
+        if (originalPuzzleId) {
+           await supabase.from('clues').delete().eq('puzzle_id', originalPuzzleId);
+        }
+        
+        // Insert new clues
+        if (computedClues.length > 0) {
+           const cluesToInsert = computedClues.map(c => {
+             const clueKey = `${c.direction}-${c.number}`;
+             return {
+               ...c,
+               clue: clueTexts[clueKey] || `Missing clue for ${c.answer}`,
+               puzzle_id: puzzleId 
+             };
+           });
+           const { error: cluesError } = await supabase.from('clues').insert(cluesToInsert);
+           if (cluesError) throw cluesError;
+        }
+
+        alert('Puzzle successfully updated!');
+      } else {
+        // 1. Insert Puzzle
+        const { data: puzzleData, error: puzzleError } = await supabase
+          .from('puzzles')
+          .insert([{ puzzle_id: puzzleId, theme, category: effectiveCategory, grid_size: gridSize }])
+          .select()
+          .single();
+        
+        if (puzzleError) throw puzzleError;
+
+        // 2. Format and Insert Clues
+        if (computedClues.length > 0 && puzzleData) {
+           const cluesToInsert = computedClues.map(c => {
+             const clueKey = `${c.direction}-${c.number}`;
+             return {
+               ...c,
+               clue: clueTexts[clueKey] || `Missing clue for ${c.answer}`,
+               puzzle_id: puzzleId 
+             };
+           });
+           
+           const { error: cluesError } = await supabase.from('clues').insert(cluesToInsert);
+           if (cluesError) throw cluesError;
+        }
+        
+        alert('Puzzle successfully created!');
       }
-      
-      alert('Puzzle successfully created!');
       navigate('/');
     } catch (err: any) {
-      alert(`Error creating puzzle: ${err.message}`);
+      alert(`Error ${editId ? 'updating' : 'creating'} puzzle: ${err.message}`);
     } finally {
       setSubmitting(false);
     }
@@ -160,9 +264,13 @@ export default function AddPuzzle() {
     return clue ? clue.number : null;
   };
 
+  if (loadingEdit) {
+    return <div className="flex justify-center items-center h-full p-8 text-slate-500">Loading puzzle data...</div>;
+  }
+
   return (
     <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-4 sm:p-8 min-h-full w-full">
-      <h2 className="text-xl md:text-2xl font-bold text-slate-800 mb-6 border-b pb-4">Create Interactive Puzzle</h2>
+      <h2 className="text-xl md:text-2xl font-bold text-slate-800 mb-6 border-b pb-4">{editId ? 'Edit Interactive Puzzle' : 'Create Interactive Puzzle'}</h2>
       
       <form onSubmit={handleSubmit} className="flex flex-col-reverse xl:flex-row gap-8 pb-20 max-w-7xl mx-auto">
         
@@ -254,7 +362,7 @@ export default function AddPuzzle() {
             <div className="pt-2">
                <button type="submit" disabled={submitting} 
                  className="w-full flex items-center justify-center gap-2 bg-slate-900 text-white px-8 py-4 rounded-xl font-medium shadow-lg hover:shadow-xl hover:bg-slate-800 transition-all duration-300 transform hover:-translate-y-1 active:translate-y-0 text-lg tracking-wide disabled:opacity-70 disabled:hover:translate-y-0">
-                 {submitting ? 'Saving...' : <><Save size={20}/> Publish Admin Puzzle</>}
+                 {submitting ? 'Saving...' : <><Save size={20}/> {editId ? 'Update Admin Puzzle' : 'Publish Admin Puzzle'}</>}
                </button>
             </div>
         </div>

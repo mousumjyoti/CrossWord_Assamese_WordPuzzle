@@ -73,6 +73,7 @@ function AppContent() {
           <Routes>
             <Route path="/" element={<PuzzleList />} />
             <Route path="/add" element={<AddPuzzle />} />
+            <Route path="/edit/:id" element={<AddPuzzle />} />
           </Routes>
         </div>
       </main>

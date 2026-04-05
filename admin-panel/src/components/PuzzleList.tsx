@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { Trash2, Edit, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 interface Puzzle {
   id: string;
@@ -55,9 +56,9 @@ export default function PuzzleList() {
                     <span className="font-bold text-slate-800 block text-lg">{puzzle.puzzle_id}</span>
                   </div>
                   <div className="flex gap-2">
-                    <button className="text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-500 transition-all duration-300 p-2 rounded-lg">
+                    <Link to={`/edit/${puzzle.id}`} className="text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-500 transition-all duration-300 p-2 rounded-lg inline-block">
                       <Edit size={16} />
-                    </button>
+                    </Link>
                     <button 
                       onClick={() => handleDelete(puzzle.id)} 
                       className="text-red-500 hover:text-white transition-all duration-300 bg-red-50 hover:bg-red-500 p-2 rounded-lg"
@@ -118,9 +119,9 @@ export default function PuzzleList() {
                       {puzzle.grid_size} x {puzzle.grid_size}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium flex justify-end gap-3">
-                      <button className="text-indigo-600 hover:text-white transition-all duration-300 bg-indigo-50 hover:bg-indigo-500 p-2 rounded-md hover:-translate-y-0.5">
+                      <Link to={`/edit/${puzzle.id}`} className="text-indigo-600 hover:text-white transition-all duration-300 bg-indigo-50 hover:bg-indigo-500 p-2 rounded-md hover:-translate-y-0.5 inline-block">
                         <Edit size={16} />
-                      </button>
+                      </Link>
                       <button 
                         onClick={() => handleDelete(puzzle.id)} 
                         className="text-red-500 hover:text-white transition-all duration-300 bg-red-50 hover:bg-red-500 p-2 rounded-md hover:-translate-y-0.5"
